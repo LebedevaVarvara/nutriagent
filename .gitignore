@@ -6,3 +6,5 @@ venv/
 .ruff_cache/
 .idea/
 .vscode/
+*.broken
+test_state_tmp.json
