@@ -1,0 +1,11 @@
+{
+    "profile": {
+        "sex": "ж",
+        "age": 25,
+        "weight": 60.0,
+        "height": 165.0,
+        "activity": "средняя"
+    },
+    "today_food_kcal": 52.0,
+    "today_water_ml": 0.0
+}
