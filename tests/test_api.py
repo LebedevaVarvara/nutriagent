@@ -10,12 +10,12 @@ class TestApi(unittest.TestCase):
         
         def handler(request):
             self.assertEqual(request.method, "GET")
+            self.assertEqual(request.url.scheme, "https") # ВЕРНУЛИ ПРОВЕРКУ HTTPS
             self.assertEqual(request.url.host, "api.nal.usda.gov")
             self.assertEqual(request.url.path, "/fdc/v1/foods/search")
             self.assertEqual(request.url.params.get("query"), "apple")
             self.assertEqual(request.url.params.get("api_key"), "test_key")
             self.assertEqual(request.url.params.get("pageSize"), "5")
-            # ПРОВЕРКА dataType
             self.assertEqual(request.url.params.get_list("dataType"), ["Foundation", "SR Legacy"])
             
             return httpx.Response(
@@ -29,9 +29,10 @@ class TestApi(unittest.TestCase):
             self.assertEqual(name, "Apple")
             self.assertEqual(kcal, 52.0)
 
-    def test_null_in_foods(self):
+    def test_null_description(self):
+        # ТЕСТ НА ТУ САМУЮ ОШИБКУ ПРЕПОДА
         def handler(request):
-            return httpx.Response(200, json={"foods": [None]})
+            return httpx.Response(200, json={"foods": [{"description": None, "foodNutrients": []}]})
         transport = httpx.MockTransport(handler)
         with httpx.Client(transport=transport) as client:
             with self.assertRaises(ApiError):

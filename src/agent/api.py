@@ -49,13 +49,16 @@ def fetch_product_kcal(
             raise ApiError(f"Продукт '{product_name}' не найден в базе.")
             
         for food in foods:
-            # ЗАЩИТА ОТ [null]
             if not isinstance(food, dict):
                 raise ApiError("Некорректная структура данных продукта (ожидался объект).")
                 
-            name = food.get("description", "").strip()
-            food_nutrients = food.get("foodNutrients", [])
+            # ЗАЩИТА ОТ null в description
+            name = food.get("description", "")
+            if not isinstance(name, str):
+                raise ApiError("Некорректный формат названия продукта (ожидалась строка).")
+            name = name.strip()
             
+            food_nutrients = food.get("foodNutrients", [])
             if not isinstance(food_nutrients, list):
                 continue
                 
