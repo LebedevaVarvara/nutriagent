@@ -45,7 +45,9 @@ def op_eat(state: AppState, args: list[str]) -> str:
     if not math.isfinite(grams) or grams <= 0:
         raise ValueError("Количество грамм должно быть положительным конечным числом.")
 
-    food_name = " ".join(args[:-1]).lower()
+    food_name = " ".join(args[:-1]).strip().lower()
+    if not food_name:
+        raise ValueError("Название продукта не может быть пустым.")
 
     if food_name not in state.food_db:
         available = ", ".join(state.food_db.keys())
@@ -54,6 +56,7 @@ def op_eat(state: AppState, args: list[str]) -> str:
     kcal_per_100g = state.food_db[food_name]
     eaten_kcal = (kcal_per_100g / 100) * grams
 
+    # ОСТАВЛЯЕМ ПРОВЕРКУ: защита от превышения нормы
     remain = state.norms["calories"] - state.today_food_kcal
     if eaten_kcal > remain:
         raise ValueError(
@@ -117,13 +120,16 @@ def op_find(state: AppState, args: list[str]) -> str:
     if not math.isfinite(grams) or grams <= 0:
         raise ValueError("Количество грамм должно быть положительным конечным числом.")
 
-    product_query = " ".join(args[:-1])
+    product_query = " ".join(args[:-1]).strip()
+    if not product_query:
+        raise ValueError("Название продукта не может быть пустым.")
 
     try:
         name, kcal_100g = fetch_product_kcal(product_query)
 
         eaten_kcal = (kcal_100g / 100) * grams
 
+        # ОСТАВЛЯЕМ ПРОВЕРКУ: защита от превышения нормы
         remain = state.norms["calories"] - state.today_food_kcal
         if eaten_kcal > remain:
             raise ValueError(
