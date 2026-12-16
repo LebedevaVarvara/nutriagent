@@ -1,9 +1,9 @@
-#описывает структуру данных( профиль )и математику 
+# описывает структуру данных( профиль )и математику
 
 from dataclasses import dataclass
 
 
-@dataclass #характеристики 
+@dataclass  # характеристики
 class UserProfile:
     sex: str
     age: int
@@ -11,7 +11,7 @@ class UserProfile:
     height: float
     activity: str
 
-    def __post_init__(self): #проверка чисел 
+    def __post_init__(self):  # проверка чисел
         # 1. СНАЧАЛА проверяем числа (чтобы сразу ловить минусы)
         if self.age <= 0 or self.weight <= 0 or self.height <= 0:
             raise ValueError("Возраст, вес и рост должны быть положительными числами.")
@@ -52,7 +52,7 @@ class UserProfile:
         carbs = (total_calories * 0.4) / 4
         # Шаг 5: Считаем воду
         water_ml = self.weight * 30
-        
+
         # Шаг 6: Отдаем результат
         return {
             "calories": round(total_calories),
