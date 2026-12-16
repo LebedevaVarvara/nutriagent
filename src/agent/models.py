@@ -33,8 +33,7 @@ class UserProfile:
     def calculate_norms(self) -> dict[str, float]:
         # Шаг 1: Считаем базовый обмен (формула Миффлина-Сан Жеора)
         base = (10 * self.weight) + (6.25 * self.height) - (5 * self.age)
-        
-        # Шаг 2: Корректируем на пол
+
         is_male = self.sex.strip().lower() in ["м", "муж", "мужской"]
         calories = base + 5 if is_male else base - 161
 

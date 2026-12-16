@@ -18,7 +18,8 @@ def run_agent() -> None:
             "profile <пол> <возраст> <вес> <рост> <активность>",
             "Настроить профиль",
         ),
-        "eat": (logic.op_eat, "eat <продукт> <граммы>", "Записать прием пищи"),
+        "eat": (logic.op_eat, "eat <продукт> <граммы>", "Записать еду из локальной базы"),
+        "find": (logic.op_find, "find <продукт> <граммы>", "Найти продукт в интернете и записать"),
         "water": (logic.op_water, "water <мл>", "Записать воду"),
         "status": (logic.op_status, "status", "Показать прогресс за день"),
     }
@@ -68,5 +69,4 @@ def run_agent() -> None:
             except ValueError as e:
                 print(f"Ошибка: {e}")
     finally:
-        # Сохраняем состояние при любом выходе (exit, Ctrl+C, EOF)
         state.save()
