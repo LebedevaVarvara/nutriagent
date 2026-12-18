@@ -70,6 +70,71 @@ class TestLLMConfig(unittest.TestCase):
         with self.assertRaises(LLMError):
             LLMConfig.from_env()
 
+    @patch.dict(
+        "os.environ",
+        {
+            "LLM_BASE_URL": "https://fake.invalid:bad/v1",
+            "LLM_MODEL": "m",
+            "LLM_API_KEY": "k",
+            "LLM_TIMEOUT": "10",
+        },
+        clear=True,
+    )
+    def test_from_env_invalid_url(self):
+        with self.assertRaises(LLMError):
+            LLMConfig.from_env()
+
+    @patch.dict(
+        "os.environ",
+        {
+            "LLM_BASE_URL": "https://api.example.com/v1",
+            "LLM_MODEL": "m",
+            "LLM_API_KEY": "кириллица",
+            "LLM_TIMEOUT": "10",
+        },
+        clear=True,
+    )
+    def test_from_env_non_ascii_key(self):
+        with self.assertRaises(LLMError) as exc:
+            LLMConfig.from_env()
+        self.assertNotIn("кириллица", str(exc.exception))
+
+    @patch.dict(
+        "os.environ",
+        {
+            "LLM_BASE_URL": "ftp://api.example.com/v1",
+            "LLM_MODEL": "m",
+            "LLM_API_KEY": "k",
+            "LLM_TIMEOUT": "10",
+        },
+        clear=True,
+    )
+    def test_from_env_bad_scheme(self):
+        with self.assertRaises(LLMError):
+            LLMConfig.from_env()
+
+    @patch.dict(
+        "os.environ",
+        {
+            "LLM_BASE_URL": "https://api.example.com/v1",
+            "LLM_MODEL": "модель",
+            "LLM_API_KEY": "k",
+            "LLM_TIMEOUT": "10",
+        },
+        clear=True,
+    )
+    def test_from_env_non_ascii_model(self):
+        with self.assertRaises(LLMError):
+            LLMConfig.from_env()
+
+    def test_validate_space_in_url(self):
+        with self.assertRaises(LLMError):
+            make_config(base_url="https://exa mple.com/v1").validate()
+
+    def test_validate_non_finite_timeout(self):
+        with self.assertRaises(LLMError):
+            make_config(timeout=float("nan")).validate()
+
 
 class TestExtractText(unittest.TestCase):
     def test_valid(self):
@@ -130,6 +195,47 @@ class TestChatCompletion(unittest.TestCase):
                 "messages": [{"role": "user", "content": "hi"}],
             },
         )
+
+    def test_invalid_url_not_sent(self):
+        called = False
+
+        def handler(request):
+            nonlocal called
+            called = True
+            return httpx.Response(200)
+
+        transport = httpx.MockTransport(handler)
+        with (
+            httpx.Client(transport=transport) as client,
+            self.assertRaises(LLMError),
+        ):
+            chat_completion(
+                [],
+                make_config(base_url="https://fake.invalid:bad/v1"),
+                client=client,
+            )
+        self.assertFalse(called)
+
+    def test_non_ascii_key_not_sent(self):
+        called = False
+
+        def handler(request):
+            nonlocal called
+            called = True
+            return httpx.Response(200)
+
+        transport = httpx.MockTransport(handler)
+        with (
+            httpx.Client(transport=transport) as client,
+            self.assertRaises(LLMError) as exc,
+        ):
+            chat_completion(
+                [],
+                make_config(api_key="кириллица"),
+                client=client,
+            )
+        self.assertFalse(called)
+        self.assertNotIn("кириллица", str(exc.exception))
 
     def test_timeout(self):
         def handler(request):

@@ -1,3 +1,4 @@
+import math
 import os
 from dataclasses import dataclass
 from typing import Optional
@@ -15,6 +16,37 @@ class LLMConfig:
     model: str
     api_key: str
     timeout: float = 30.0
+
+    def validate(self) -> None:
+        if not self.base_url or any(ch.isspace() for ch in self.base_url):
+            raise LLMError("Некорректный адрес LLM_BASE_URL.")
+        if not self.base_url.isascii():
+            raise LLMError("LLM_BASE_URL должен содержать только ASCII-символы.")
+
+        try:
+            parsed = httpx.URL(self.base_url)
+        except (httpx.InvalidURL, ValueError):
+            raise LLMError("Некорректный адрес LLM_BASE_URL.") from None
+
+        if parsed.scheme not in ("http", "https") or not parsed.host:
+            raise LLMError("LLM_BASE_URL должен содержать схему http/https и хост.")
+
+        if not self.model or any(ch.isspace() for ch in self.model):
+            raise LLMError("Некорректное имя модели LLM_MODEL.")
+        if not self.model.isascii():
+            raise LLMError("LLM_MODEL должен содержать только ASCII-символы.")
+
+        if not self.api_key:
+            raise LLMError("Не задан ключ LLM_API_KEY.")
+        if not self.api_key.isascii() or any(ord(ch) < 33 or ord(ch) > 126 for ch in self.api_key):
+            raise LLMError("LLM_API_KEY должен состоять из печатных ASCII-символов.")
+
+        if (
+            not isinstance(self.timeout, (int, float))
+            or not math.isfinite(self.timeout)
+            or self.timeout <= 0
+        ):
+            raise LLMError("LLM_TIMEOUT должен быть положительным конечным числом.")
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
@@ -40,15 +72,14 @@ class LLMConfig:
         except ValueError:
             raise LLMError("LLM_TIMEOUT должен быть числом.") from None
 
-        if timeout <= 0:
-            raise LLMError("LLM_TIMEOUT должен быть положительным числом.")
-
-        return cls(
+        config = cls(
             base_url=base_url.rstrip("/"),
             model=model,
             api_key=api_key,
             timeout=timeout,
         )
+        config.validate()
+        return config
 
 
 def extract_text(data: object) -> Optional[str]:
@@ -80,7 +111,9 @@ def chat_completion(
     config: LLMConfig,
     client: Optional[httpx.Client] = None,
 ) -> str:
-    url = f"{config.base_url}/chat/completions"
+    config.validate()
+
+    url = f"{config.base_url.rstrip('/')}/chat/completions"
     payload = {"model": config.model, "messages": messages}
     headers = {
         "Authorization": f"Bearer {config.api_key}",
@@ -110,6 +143,8 @@ def chat_completion(
         raise LLMError("Сетевая ошибка при обращении к модели.") from None
     except httpx.HTTPStatusError as exc:
         raise LLMError(f"Ошибка сервера модели: HTTP {exc.response.status_code}.") from None
+    except (httpx.InvalidURL, UnicodeEncodeError):
+        raise LLMError("Некорректные настройки подключения к модели.") from None
     finally:
         if client is None:
             active_client.close()
