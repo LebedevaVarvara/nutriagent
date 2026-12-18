@@ -1,12 +1,58 @@
-#интерфейс
+# интерфейс
 
 import shlex
 from typing import Callable
 
 from agent import logic
+from agent.chat import ChatSession
+from agent.llm import LLMConfig, LLMError
 from agent.storage import AppState
 
 Handler = Callable[[AppState, list[str]], str]
+
+
+def _run_chat() -> None:
+    try:
+        config = LLMConfig.from_env()
+    except LLMError as exc:
+        print(f"Ошибка: {exc}")
+        return
+
+    session = ChatSession(config)
+    print("Чат запущен. Введите /clear для очистки истории или /exit для выхода.")
+
+    while True:
+        try:
+            raw = input("chat> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print("\nВыход из чата.")
+            return
+
+        if not raw:
+            continue
+
+        if raw.startswith("/"):
+            command = raw.split()[0].lower()
+            if command == "/exit":
+                print("Выход из чата.")
+                return
+            if command == "/clear":
+                session.clear()
+                print("История чата очищена.")
+                continue
+            if command == "/help":
+                print("Команды чата: /clear — очистить историю, /exit — выйти.")
+                continue
+            print(f"Неизвестная команда чата: {command}. Доступны /clear, /exit, /help.")
+            continue
+
+        try:
+            answer = session.ask(raw)
+        except LLMError as exc:
+            print(f"Ошибка: {exc}")
+            continue
+
+        print(answer)
 
 
 def run_agent() -> None:
@@ -54,8 +100,13 @@ def run_agent() -> None:
                 print("\nДоступные команды:")
                 for cmd_info in commands.values():
                     print(f"  {cmd_info[1]:<40} - {cmd_info[2]}")
+                print(f"  {'chat':<40} - Войти в режим чата с языковой моделью")
                 print(f"  {'help':<40} - Показать эту справку")
                 print(f"  {'exit':<40} - Выйти из программы\n")
+                continue
+
+            if cmd == "chat":
+                _run_chat()
                 continue
 
             if cmd not in commands:

@@ -1,0 +1,9 @@
+[run]
+source = src/agent
+omit =
+    src/agent/cli.py
+    src/agent/__main__.py
+
+[report]
+exclude_lines =
+    if __name__ == .__main__.:
